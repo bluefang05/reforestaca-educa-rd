@@ -2,7 +2,7 @@
 <html lang="es-DO">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reforestación Educa - El Ciclo del Agua en Quisqueya</title>
     <style>
         * {
@@ -135,7 +135,11 @@
             appearance: none;
             background: linear-gradient(90deg, var(--azul-cielo), var(--verde-claro));
             border-radius: 4px;
-            outline: none;
+        }
+
+        .speed-slider:focus {
+            outline: 3px solid var(--azul-cielo);
+            outline-offset: 2px;
         }
 
         .speed-slider::-webkit-slider-thumb {
@@ -281,6 +285,29 @@
         .phase-dot.precipitation.active { background: var(--azul-oscuro); }
         .phase-dot.collection.active { background: var(--verde-claro); }
 
+        /* Barra de progreso de fase */
+        .phase-progress {
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto 16px auto;
+            height: 6px;
+            background: rgba(0,0,0,0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .phase-progress.active {
+            display: block;
+        }
+
+        .phase-progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s, background 0.3s;
+            width: 0%;
+        }
+
         /* Quiz Modal */
         .modal-overlay {
             position: fixed;
@@ -316,6 +343,27 @@
             transform: scale(0.9) translateY(20px);
             transition: transform 0.3s;
             box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .quiz-close {
+            position: absolute;
+            top: 12px;
+            right: 14px;
+            background: transparent;
+            border: none;
+            font-size: 1.75rem;
+            line-height: 1;
+            color: #666;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 50%;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .quiz-close:hover {
+            background: #f0f0f0;
+            color: #2c3e50;
         }
 
         .modal-overlay.active .quiz-modal {
@@ -470,6 +518,7 @@
         .score-display {
             font-size: 3rem;
             font-weight: 800;
+            color: var(--azul-oscuro); /* respaldo para navegadores sin background-clip */
             background: linear-gradient(135deg, var(--azul-oscuro), var(--verde-claro));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -491,8 +540,23 @@
             right: 0;
             bottom: 0;
             pointer-events: none;
-            z-index: 50;
+            z-index: 150;
             overflow: hidden;
+        }
+
+        /* Reducir movimiento para accesibilidad vestibular */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+            .confetti {
+                display: none;
+            }
         }
 
         .confetti {
@@ -608,6 +672,43 @@
                 gap: 8px;
             }
         }
+        .info-panel {
+            position: relative;
+            inset: auto;
+            width: min(480px, calc(100% - 24px));
+            margin: 8px auto 0;
+        }
+        .info-title { cursor: pointer; list-style: none; margin: 0; }
+        .info-title::-webkit-details-marker { display: none; }
+        .info-title::after {
+            content: "";
+            width: 7px; height: 7px;
+            flex: none;
+            border-right: 2px solid;
+            border-bottom: 2px solid;
+            transform: rotate(45deg);
+            margin: 0 3px 4px auto;
+        }
+        .info-panel[open] .info-title::after { transform: rotate(225deg); margin-bottom: -3px; }
+        #phaseDescription { margin-top: 4px; }
+        .phase-progress { width: min(480px, calc(100% - 24px)); }
+        @media (min-width: 980px) {
+            .info-panel { position: absolute; inset: 68px auto auto 16px; width: min(30vw, 365px); margin: 0; }
+            .phase-progress { max-width: 32vw; }
+            .controls-panel { left: auto; width: min(46vw, 480px); }
+        }
+        .sound-menu { position: relative; margin-left: auto; margin-right: 12px; z-index: 15; }
+        .sound-menu summary { display:flex; align-items:center; gap:6px; cursor:pointer; color:#155b99; font-weight:700; font-size:14px; border-radius:18px; background:#e2f0fc; padding:7px 12px; }
+        .sound-menu summary::-webkit-details-marker { display:none; }
+        .sound-menu summary.enabled { background:#d7f3df; color:#186037; }
+        .sound-options { position:absolute; top:calc(100% + 10px); right:0; padding:16px; width:min(284px,90vw); background:white; border-radius:14px; box-shadow:0 6px 32px #10354c33; font-size:14px; color:#183952; }
+        .sound-options label { display:flex; align-items:center; gap:10px; min-height:36px; font-weight:600; }
+        .sound-options input[type=checkbox] { width:18px; height:18px; accent-color:#177c49; }
+        .sound-options input[type=range] { flex:1; min-width:0; }
+        .sound-options button { padding:8px 12px; font:inherit; background:#e5f2fd; color:#155b99; border:0; border-radius:8px; cursor:pointer; }
+        #trackName { display:block; overflow-wrap:anywhere; margin:6px 0; }
+        .header { position:relative; z-index:16; }
+        @media(max-width:590px) { .header .badge {display:none} .sound-menu {margin-right:0} }
     </style>
 </head>
 <body>
@@ -621,22 +722,38 @@
     <div class="ui-overlay">
         <header class="header">
             <h1>🌴 Reforestación Educa</h1>
+            <details class="sound-menu" id="soundMenu">
+                <summary id="soundLabel"><span aria-hidden="true">&#9835;</span> Audio</summary>
+                <div class="sound-options">
+                    <label><input type="checkbox" id="cues"> Efectos del ciclo y del quiz</label>
+                    <label><input type="checkbox" id="musicOn" disabled> M&#250;sica</label>
+                    <input type="file" id="pickTrack" accept="audio/*" hidden>
+                    <button type="button" id="chooseTrack">Elegir m&#250;sica del dispositivo</button>
+                    <small id="trackName" role="status"></small>
+                    <label>Volumen <input type="range" id="mixVolume" min="0" max="100" value="38"></label>
+                </div>
+            </details>
             <span class="badge">Ciclo del Agua</span>
         </header>
 
-        <div class="info-panel" id="infoPanel">
-            <div class="info-title">
+        <details class="info-panel" id="infoPanel" open>
+            <summary class="info-title">
                 <span class="info-icon" id="phaseIcon">☀️</span>
                 <span id="phaseTitle">El sol calienta el agua</span>
-            </div>
+            </summary>
             <div id="phaseDescription">El sol calienta el río y el mar, y el agua se evapora subiendo al cielo como vapor invisible.</div>
-        </div>
+        </details>
 
         <div class="phase-indicator" id="phaseIndicator">
             <div class="phase-dot evaporation" data-phase="evaporación" title="Evaporación"></div>
             <div class="phase-dot condensation" data-phase="condensación" title="Condensación"></div>
             <div class="phase-dot precipitation" data-phase="precipitación" title="Precipitación"></div>
             <div class="phase-dot collection" data-phase="colección" title="Colección"></div>
+        </div>
+
+        <!-- Barra de progreso de la fase actual -->
+        <div class="phase-progress" id="phaseProgress">
+            <div class="phase-progress-fill" id="phaseProgressFill"></div>
         </div>
 
         <div class="controls-panel">
@@ -663,6 +780,7 @@
 
     <div class="modal-overlay" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizTitle">
         <div class="quiz-modal">
+            <button class="quiz-close" id="quizCloseBtn" aria-label="Cerrar quiz">✕</button>
             <div class="quiz-header">
                 <h2 id="quizTitle">🌊 ¡Hora del Quiz!</h2>
                 <p>Responde 3 preguntas sobre el ciclo del agua</p>
@@ -675,7 +793,7 @@
                 <h3>1️⃣ ¿Qué pasa cuando el sol calienta el agua del río?</h3>
                 <div class="options" id="options1">
                     <button class="option-btn" data-answer="a">Se congela y se vuelve hielo</button>
-                    <button class="option-btn" data-answer="b">Se evapora y sube como vapor</button>
+                    <button class="option-btn" data-answer="b" data-correct="true">Se evapora y sube como vapor</button>
                     <button class="option-btn" data-answer="c">Se vuelve de color azul oscuro</button>
                 </div>
                 <div class="feedback" id="feedback1"></div>
@@ -684,7 +802,7 @@
             <div class="question" data-q="2">
                 <h3>2️⃣ Cuando el vapor sube y se enfría en el cielo, ¿qué forma?</h3>
                 <div class="options" id="options2">
-                    <button class="option-btn" data-answer="a">Nubes 🌥️</button>
+                    <button class="option-btn" data-answer="a" data-correct="true">Nubes 🌥️</button>
                     <button class="option-btn" data-answer="b">Arcoíris 🌈</button>
                     <button class="option-btn" data-answer="c">Estrellas ⭐</button>
                 </div>
@@ -695,7 +813,7 @@
                 <h3>3️⃣ Cuando llueve, el agua cae y va a parar a...</h3>
                 <div class="options" id="options3">
                     <button class="option-btn" data-answer="a">La luna 🌙</button>
-                    <button class="option-btn" data-answer="b">Los ríos, lagos y el mar 🌊</button>
+                    <button class="option-btn" data-answer="b" data-correct="true">Los ríos, lagos y el mar 🌊</button>
                     <button class="option-btn" data-answer="c">El espacio exterior 🚀</button>
                 </div>
                 <div class="feedback" id="feedback3"></div>
@@ -739,10 +857,11 @@
         const phaseIcon = document.getElementById('phaseIcon');
         const phaseTitle = document.getElementById('phaseTitle');
         const phaseDescription = document.getElementById('phaseDescription');
+        const phaseProgressFill = document.getElementById('phaseProgressFill');
         const speedSlider = document.getElementById('speedSlider');
         const speedValue = document.getElementById('speedValue');
         const pauseBtn = document.getElementById('pauseBtn');
-        const pauseIcon = document.getElementById('pauseIcon');
+        if (window.innerHeight < 600) infoPanel.open = false;
         const restartBtn = document.getElementById('restartBtn');
         const quizBtn = document.getElementById('quizBtn');
         const quizModal = document.getElementById('quizModal');
@@ -752,10 +871,12 @@
         let scene, camera, renderer, controls;
         let animationId = null;
         let clock = new THREE.Clock();
+        const _fogColor = new THREE.Color(); // reutilizado en animateSun
 
         // Estado de la simulación
         let isPaused = false;
         let speedMultiplier = 1;
+        let simulationTime = 0;
         let currentPhase = 0; // 0: evaporación, 1: condensación, 2: precipitación, 3: colección
         let phaseTimer = 0;
         const phaseDurations = [8, 6, 5, 6]; // segundos por fase a velocidad 1x
@@ -768,7 +889,7 @@
         let vaporParticles = [];
         let vaporSystem, rainSystem, splashSystem;
         let trees = [];
-        let mountains = [];
+
 
         // Parámetros de animación
         const params = {
@@ -822,11 +943,11 @@
         function initThree() {
             // Scene
             scene = new THREE.Scene();
-            scene.fog = new THREE.Fog(0x87ceeb, 50, 200);
+            scene.fog = new THREE.Fog(0x87ceeb, 125, 310);
 
             // Camera
             camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 500);
-            camera.position.set(0, 35, 55);
+            camera.position.set(50, 85, 72);
             camera.lookAt(0, 5, 0);
 
             // Renderer
@@ -845,10 +966,10 @@
             controls.dampingFactor = 0.05;
             controls.enablePan = true;
             controls.minDistance = 30;
-            controls.maxDistance = 120;
+            controls.maxDistance = 155;
             controls.maxPolarAngle = Math.PI / 2 - 0.05;
             controls.minPolarAngle = 0.15;
-            controls.autoRotate = true;
+            controls.autoRotate = false; // Vista inicial estable; el usuario puede orbitar manualmente.
             controls.autoRotateSpeed = 0.3;
             controls.target.set(0, 8, 0);
 
@@ -856,9 +977,9 @@
             setupLights();
 
             // Build scene
-            createTerrain();
-            createMountains();
             createRiver();
+            createTerrain();
+
             createSea();
             createTrees();
             createSun();
@@ -870,11 +991,12 @@
             window.addEventListener('resize', onWindowResize);
             setupUIEvents();
 
-            // Hide loading
-            setTimeout(() => {
-                loadingScreen.classList.add('hidden');
-                startAnimation();
-            }, 1000);
+            // Hide loading and start
+            loadingScreen.classList.add('hidden');
+            startAnimation();
+
+            // Mostrar información de la fase inicial
+            updatePhaseUI();
         }
 
         function setupLights() {
@@ -907,16 +1029,13 @@
         // ============================================
         function createTerrain() {
             // Base ground
-            const groundGeo = new THREE.PlaneGeometry(200, 200, 100, 100);
+            const groundGeo = new THREE.PlaneGeometry(200, 200, 200, 200);
             const positions = groundGeo.attributes.position;
 
             for (let i = 0; i < positions.count; i++) {
                 const x = positions.getX(i);
                 const y = positions.getY(i);
-                // Colinas suaves estilo Valle de Constanza / Jarabacoa
-                let height = Math.sin(x * 0.05) * Math.cos(y * 0.05) * 3;
-                height += Math.sin(x * 0.12 + 1.5) * Math.cos(y * 0.12) * 1.5;
-                height += Math.random() * 0.3;
+                const height = sampleTerrainHeight(x, -y);
                 positions.setZ(i, height);
             }
 
@@ -924,21 +1043,23 @@
 
             // Material con gradiente de colores tropico
             const groundMat = new THREE.MeshStandardMaterial({
-                color: 0x3a6b2f,
+                color: 0xffffff,
+                map: cloudShade,
                 roughness: 0.9,
                 metalness: 0,
-                flatShading: true,
+                flatShading: false,
                 vertexColors: true
             });
 
             // Vertex colors para variación
             const colors = [];
             for (let i = 0; i < positions.count; i++) {
-                const z = positions.getZ(i);
-                const color = new THREE.Color();
-                if (z > 2) color.setHex(0x2d5a2d); // verde oscuro lomas
-                else if (z > 0.5) color.setHex(0x3d7a33); // verde medio
-                else color.setHex(0x4caf50); // verde valle
+                const h = positions.getZ(i), x = positions.getX(i), z = -positions.getY(i);
+                const patch = .5 + .24 * Math.sin(x * .18 + z * .09) + .18 * Math.cos(z * .32 - x * .06);
+                const color = new THREE.Color(0x528c46).lerp(new THREE.Color(0x91bc58), patch)
+                    .lerp(new THREE.Color(0x326450), THREE.MathUtils.smoothstep(h, 3, 14))
+                    .lerp(new THREE.Color(0x898775), THREE.MathUtils.smoothstep(h + 6 * (1 - groundGeo.attributes.normal.getZ(i)), 16, 27))
+                    .lerp(new THREE.Color(0xcbb47a), THREE.MathUtils.smoothstep(z - shoreZ(x), -2.6, -.3));
                 colors.push(color.r, color.g, color.b);
             }
             groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
@@ -948,251 +1069,171 @@
             terrain.receiveShadow = true;
             scene.add(terrain);
 
-            // Hierba/vegetación procedural (puntos)
+            updateCloudShade(0);
             createGrass();
         }
 
-        function createGrass() {
-            const grassGeo = new THREE.BufferGeometry();
-            const count = 8000;
-            const positions = new Float32Array(count * 3);
-            const colors = new Float32Array(count * 3);
-            const scales = new Float32Array(count);
-
-            for (let i = 0; i < count; i++) {
-                const x = (Math.random() - 0.5) * 180;
-                const z = (Math.random() - 0.5) * 180;
-                // Evitar río central
-                if (Math.abs(x) < 8 && z > -20 && z < 60) continue;
-
-                const y = Math.sin(x * 0.05) * Math.cos(z * 0.05) * 3 + Math.sin(x * 0.12) * 1.5;
-                positions[i * 3] = x;
-                positions[i * 3 + 1] = y + 0.15;
-                positions[i * 3 + 2] = z;
-
-                const variation = Math.random();
-                let color;
-                if (variation < 0.6) { color = new THREE.Color(0x4caf50); }
-                else if (variation < 0.85) { color = new THREE.Color(0x66bb6a); }
-                else { color = new THREE.Color(0x81c784); }
-                colors[i * 3] = color.r;
-                colors[i * 3 + 1] = color.g;
-                colors[i * 3 + 2] = color.b;
-
-                scales[i] = 0.3 + Math.random() * 0.4;
+        // Una textura compartida suaviza las sombras sin oscurecer dos veces las zonas de solape.
+        const shadeCanvas = document.createElement('canvas');
+        shadeCanvas.width = shadeCanvas.height = 256;
+        const shadeContext = shadeCanvas.getContext('2d');
+        const cloudShade = new THREE.CanvasTexture(shadeCanvas);
+        cloudShade.generateMipmaps = false;
+        cloudShade.minFilter = THREE.LinearFilter;
+        let shadeElapsed = 1;
+        function updateCloudShade(delta) {
+            shadeElapsed += delta;
+            if (shadeElapsed < .1) return;
+            shadeElapsed = 0;
+            const ctx = shadeContext, scale = shadeCanvas.width / 200;
+            ctx.globalCompositeOperation = 'source-over';
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, 256, 256);
+            ctx.globalCompositeOperation = 'darken';
+            for (const cloud of clouds) {
+                const opacity = THREE.MathUtils.clamp(cloud.userData.currentOpacity, 0, 1);
+                if (opacity < .015) continue;
+                const k = (cloud.position.y - 2) / (sun.position.y - 5);
+                const x = (100 + cloud.position.x - sun.position.x * k) * scale;
+                const y = (100 + cloud.position.z - sun.position.z * k) * scale;
+                const r = 10 * scale;
+                const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
+                const tone = Math.round(255 - 43 * opacity);
+                gradient.addColorStop(0, 'rgb(' + tone + ',' + tone + ',' + tone + ')');
+                gradient.addColorStop(1, '#fff');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
             }
+            cloudShade.needsUpdate = true;
+        }
 
-            grassGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-            grassGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-            grassGeo.setAttribute('scale', new THREE.BufferAttribute(scales, 1));
-
-            const grassMat = new THREE.PointsMaterial({
-                size: 0.5,
-                vertexColors: true,
-                transparent: true,
-                opacity: 0.8,
-                sizeAttenuation: true
-            });
-
-            const grass = new THREE.Points(grassGeo, grassMat);
+        function createGrass() {
+            const vertices = [], colors = [];
+            const base = new THREE.Color(0x548642), tip = new THREE.Color(0xa4c965);
+            for (let i = 0; i < 460; i++) {
+                const cx = Math.random() * 180 - 90, cz = Math.random() * 137 - 90;
+                for (let j = 0; j < 6; j++) {
+                    const x = cx + (Math.random() - .5) * 4, z = cz + (Math.random() - .5) * 4;
+                    const p = riverAtZ(z);
+                    if (Math.abs(x - p.x) < p.bank + 1.6 || z > shoreZ(x) - 3) continue;
+                    const y = sampleTerrainHeight(x, z) - .07;
+                    const height = .36 + Math.random() * .47;
+                    const angle = Math.random() * Math.PI * 2;
+                    for (let blade = 0; blade < 3; blade++) {
+                        const a = angle + blade * 2.094;
+                        const dx = Math.cos(a) * height, dz = Math.sin(a) * height;
+                        vertices.push(x - dz * .19, y, z + dx * .19, x + dz * .19, y, z - dx * .19,
+                            x + dx * .58, y + height, z + dz * .58);
+                        colors.push(base.r, base.g, base.b, base.r, base.g, base.b, tip.r, tip.g, tip.b);
+                    }
+                }
+            }
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+            geometry.computeVertexNormals();
+            const grass = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({
+                vertexColors: true, side: THREE.DoubleSide
+            }));
+            grass.receiveShadow = true;
             scene.add(grass);
         }
 
-        function createMountains() {
-            // Cordillera Central al fondo
-            for (let i = 0; i < 5; i++) {
-                const mountainGeo = new THREE.ConeGeometry(12 + Math.random() * 8, 18 + Math.random() * 12, 6);
-                const mountainMat = new THREE.MeshStandardMaterial({
-                    color: new THREE.Color().setHSL(0.35, 0.3, 0.25 + Math.random() * 0.15),
-                    roughness: 0.95,
-                    flatShading: true
-                });
-
-                const mountain = new THREE.Mesh(mountainGeo, mountainMat);
-                mountain.position.set(
-                    -70 + i * 35 + (Math.random() - 0.5) * 10,
-                    8,
-                    -50 + (Math.random() - 0.5) * 20
-                );
-                mountain.rotation.y = Math.random() * Math.PI;
-                mountain.castShadow = true;
-                mountain.receiveShadow = true;
-                scene.add(mountain);
-                mountains.push(mountain);
+        // Las vertientes comparten la misma superficie que el valle y las raices.
+        const summits = [[-71,-66,23,21,17],[-48,-54,18,16,17],[-31,-70,24,17,15],
+            [-10,-78,13,20,13],[13,-72,17,16,14],[37,-59,25,23,19],[59,-69,17,21,16],[78,-52,12,17,25]];
+        function mountainHeight(x,z) {
+            if (z > -18) return 0;
+            const u=x+2.3*Math.sin(z*.19)+1.2*Math.sin(x*.29+z*.38);
+            const v=z+2*Math.sin(x*.15)+.8*Math.cos(x*.52-z*.25);
+            let relief=0;
+            for(const [cx,cz,h,w,d] of summits) {
+                const r=((u-cx)/w)**2+((v-cz)/d)**2;
+                relief+=h*Math.exp(-r*1.65);
             }
+            const ridges=.07*Math.sin(u*.37+v*.18)+.036*Math.sin(x*.62-z*.36)+.019*Math.cos(x*1.5+z*.51);
+            return relief*(1+ridges)*THREE.MathUtils.smoothstep(-z,18,45);
+        }
 
-            // Pico Duarte referencia (más alto)
-            const duarteGeo = new THREE.ConeGeometry(15, 30, 7);
-            const duarteMat = new THREE.MeshStandardMaterial({
-                color: 0x3d4a3d,
-                roughness: 0.9,
-                flatShading: true
-            });
-            const duarte = new THREE.Mesh(duarteGeo, duarteMat);
-            duarte.position.set(-85, 14, -55);
-            duarte.castShadow = true;
-            scene.add(duarte);
+        const riverBends = [
+            [0, -5, .18], [9, -1, .6], [17, 1.7, 0], [29, -8, -.78],
+            [36, -10.5, 0], [47, -4, .46], [55, -1, .65], [68, 10.6, 0],
+            [77, 8.3, -.35], [92, -4.8, 0], [102, -.6, .73], [115, 5, .08]
+        ];
 
-            // Nieve en la cima (a veces hay nieve en Pico Duarte)
-            const snowGeo = new THREE.ConeGeometry(4, 6, 7);
-            const snowMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
-            const snow = new THREE.Mesh(snowGeo, snowMat);
-            snow.position.set(-85, 28, -55);
-            scene.add(snow);
+        function riverCenter(t) {
+            const distance = 115 * t;
+            let i = 1;
+            while (i < riverBends.length - 1 && riverBends[i][0] < distance) i++;
+            const [a, x0, m0] = riverBends[i - 1], [b, x1, m1] = riverBends[i];
+            const u = (distance - a) / (b - a), v = 1 - u;
+            return x0 * v * v * (1 + 2 * u) + x1 * u * u * (3 - 2 * u)
+                + (b - a) * u * v * (v * m0 - u * m1);
+        }
+
+        function riverSection(t) {
+            const smooth = THREE.MathUtils.smoothstep;
+            const slope = (riverCenter(t + .008) - riverCenter(t - .008)) / 1.84;
+            const mouth = smooth(t, .89, 1);
+            const width = (.48 + 1.95 * smooth(t, 0, .23) + 1.55 * t
+                + .34 * Math.sin(19 * t) + .19 * Math.sin(37 * t) + 2.15 * mouth)
+                * Math.hypot(1, slope);
+            const bank = width + (.65 + .85 * smooth(t, 0, .25) + .27 * Math.cos(27 * t))
+                * (1 - .93 * mouth);
+            const y = 1.5 - .7 * t + 5.8 * (1 - smooth(t, -.09, .23));
+            return { x: riverCenter(t), y, z: -60 + 115 * t, width, bank };
         }
 
         function createRiver() {
-            // Río Yaque del Sur - curva natural
-            const curve = new THREE.CatmullRomCurve3([
-                new THREE.Vector3(-5, 1.5, -60),
-                new THREE.Vector3(-3, 1.5, -30),
-                new THREE.Vector3(0, 1.2, 0),
-                new THREE.Vector3(2, 1, 25),
-                new THREE.Vector3(5, 0.8, 55)
-            ]);
-
-            // Crear lecho del río plano con orillas integradas
-            createRiverBed(curve);
-
-            // Efecto de flujo con partículas animadas
-            createRiverFlow(curve);
+            const points = Array.from({ length: 401 }, (_, i) => riverSection(i / 400));
+            createRiverBed(points);
+            createRiverFlow(points);
         }
 
-        function createRiverBed(curve) {
-            const segments = 200;
-            const points = curve.getPoints(segments);
-            const baseWidth = 7;
-            const bankHeight = 0.6;
-
-            const positions = [];
-            const normals = [];
-            const uvs = [];
-            const indices = [];
-
-            for (let i = 0; i < segments; i++) {
-                const p1 = points[i];
-                const p2 = points[i + 1] || points[i];
-                const dir = new THREE.Vector3().subVectors(p2, p1).normalize();
-                const normal = new THREE.Vector3(-dir.z, 0, dir.x);
-
-                // Ancho variable (más ancho en curvas)
-                const curveAmount = Math.abs(dir.x);
-                const width = baseWidth * (1 + curveAmount * 0.3);
-
-                // 4 vértices por segmento: orilla izq, agua izq, agua der, orilla der
-                const yBase = p1.y - 0.15;
-
-                // Orilla izquierda (más alta)
-                positions.push(
-                    p1.x + normal.x * (width * 0.6), yBase + bankHeight, p1.z + normal.z * (width * 0.6),
-                    p2.x + normal.x * (width * 0.6), yBase + bankHeight, p2.z + normal.z * (width * 0.6)
-                );
-                // Agua izquierda
-                positions.push(
-                    p1.x + normal.x * (width * 0.3), yBase, p1.z + normal.z * (width * 0.3),
-                    p2.x + normal.x * (width * 0.3), yBase, p2.z + normal.z * (width * 0.3)
-                );
-                // Agua derecha
-                positions.push(
-                    p1.x - normal.x * (width * 0.3), yBase, p1.z - normal.z * (width * 0.3),
-                    p2.x - normal.x * (width * 0.3), yBase, p2.z - normal.z * (width * 0.3)
-                );
-                // Orilla derecha (más alta)
-                positions.push(
-                    p1.x - normal.x * (width * 0.6), yBase + bankHeight, p1.z - normal.z * (width * 0.6),
-                    p2.x - normal.x * (width * 0.6), yBase + bankHeight, p2.z - normal.z * (width * 0.6)
-                );
-
-                // UVs
-                const v = i / segments;
-                for (let side = 0; side < 4; side++) {
-                    uvs.push(side * 0.25, v, (side + 1) * 0.25, v);
+        function createRiverBed(points) {
+            const positions = [], waterIndices = [], bankIndices = [];
+            for (let i = 0; i < points.length; i++) {
+                const p = points[i];
+                const rim = .42 * (1 - THREE.MathUtils.smoothstep(p.z, 43, 52))
+                    - .16 * THREE.MathUtils.smoothstep(p.z, 49, 55);
+                for (const [offset, height] of [[-p.bank, rim], [-p.width, 0], [p.width, 0], [p.bank, rim]]) {
+                    positions.push(p.x + offset, p.y + (height === 0 ? -.12 * THREE.MathUtils.smoothstep(p.z, 49, 55) : height), p.z);
+                }
+                if (i === points.length - 1) continue;
+                const k = i * 4;
+                for (let strip = 0; strip < 3; strip++) {
+                    const target = strip === 1 ? waterIndices : bankIndices;
+                    const a = k + strip, b = a + 1, c = a + 4, d = b + 4;
+                    target.push(a, c, b, b, c, d);
                 }
             }
-
-            // Generar índices para triángulos
-            for (let i = 0; i < segments - 1; i++) {
-                const base = i * 8; // 8 vértices por segmento (4 pares)
-                for (let strip = 0; strip < 3; strip++) { // 3 tiras: orilla-agua, agua-agua, agua-orilla
-                    const a = base + strip * 2;
-                    const b = base + strip * 2 + 1;
-                    const c = base + strip * 2 + 2;
-                    const d = base + strip * 2 + 3;
-                    indices.push(a, b, d);
-                    indices.push(d, c, a);
-                }
+            function makeSurface(indices, material) {
+                const geometry = new THREE.BufferGeometry();
+                geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                geometry.setIndex(indices);
+                geometry.computeVertexNormals();
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.receiveShadow = true;
+                scene.add(mesh);
+                return mesh;
             }
-
-            const geo = new THREE.BufferGeometry();
-            geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-            geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-            geo.setIndex(indices);
-            geo.computeVertexNormals();
-
-            // Material para orillas (tierra/arena)
-            const bankMat = new THREE.MeshStandardMaterial({
-                color: 0x8d6e63,
-                roughness: 0.9,
-                metalness: 0
-            });
-
-            // Material para agua
-            const waterMat = new THREE.MeshPhysicalMaterial({
-                color: 0x1a5fb4,
-                metalness: 0,
-                roughness: 0.05,
-                transmission: 0.4,
-                thickness: 0.5,
-                clearcoat: 1,
-                clearcoatRoughness: 0.05,
-                transparent: true,
-                opacity: 0.8
-            });
-
-            // Crear mesh de orillas (vértices 0-1 y 6-7 de cada segmento)
-            const bankGeo = geo.clone();
-            const bankPos = bankGeo.attributes.position;
-            const bankIndices = [];
-            for (let i = 0; i < segments - 1; i++) {
-                const base = i * 8;
-                // Orilla izquierda
-                bankIndices.push(base, base + 1, base + 8);
-                bankIndices.push(base + 1, base + 9, base + 8);
-                // Orilla derecha
-                bankIndices.push(base + 6, base + 14, base + 7);
-                bankIndices.push(base + 7, base + 15, base + 14);
+            makeSurface(bankIndices, new THREE.MeshStandardMaterial({
+                color: 0x9b7954, roughness: .95, side: THREE.DoubleSide
+            }));
+            river = makeSurface(waterIndices, new THREE.MeshStandardMaterial({
+                vertexColors: true, roughness: .36, metalness: .08, side: THREE.DoubleSide
+            }));
+            const tint = [], ocean = new THREE.Color(0x238eae);
+            for (const p of points) {
+                const water = new THREE.Color(0x188cc5).lerp(ocean, THREE.MathUtils.smoothstep(p.z, 38, 49));
+                for (let i = 0; i < 4; i++) tint.push(water.r, water.g, water.b);
             }
-            bankGeo.setIndex(bankIndices);
-
-            // Crear mesh de agua (vértices 2-5 de cada segmento)
-            const waterGeo = geo.clone();
-            const waterIndices = [];
-            for (let i = 0; i < segments - 1; i++) {
-                const base = i * 8;
-                // Agua izquierda-centro
-                waterIndices.push(base + 2, base + 3, base + 10);
-                waterIndices.push(base + 3, base + 11, base + 10);
-                // Agua centro-derecha
-                waterIndices.push(base + 3, base + 4, base + 11);
-                waterIndices.push(base + 4, base + 12, base + 11);
-                // Agua derecha
-                waterIndices.push(base + 4, base + 5, base + 12);
-                waterIndices.push(base + 5, base + 13, base + 12);
-            }
-            waterGeo.setIndex(waterIndices);
-
-            const banks = new THREE.Mesh(bankGeo, bankMat);
-            banks.receiveShadow = true;
-            scene.add(banks);
-
-            river = new THREE.Mesh(waterGeo, waterMat);
-            river.castShadow = false;
-            river.receiveShadow = true;
-            river.userData.curve = curve;
-            scene.add(river);
+            river.geometry.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
+            river.userData.curvePoints = points;
+            river.userData.bankHalfWidth = Math.max(...points.map(p => p.bank));
         }
 
-        function createRiverFlow(curve) {
+        function createRiverFlow(points) {
             const flowGeo = new THREE.BufferGeometry();
             const count = 300;
             const positions = new Float32Array(count * 3);
@@ -1200,8 +1241,8 @@
             const sizes = new Float32Array(count);
 
             for (let i = 0; i < count; i++) {
-                const t = Math.random();
-                const point = curve.getPoint(t);
+                const t = .03 + .97 * Math.random();
+                const point = riverSection(t);
                 positions[i * 3] = point.x;
                 positions[i * 3 + 1] = point.y + 0.15;
                 positions[i * 3 + 2] = point.z;
@@ -1223,46 +1264,76 @@
             });
 
             const flow = new THREE.Points(flowGeo, flowMat);
-            flow.userData = { curve, basePositions: positions.slice() };
+            flow.userData = { curvePoints: points, basePositions: positions.slice() };
             scene.add(flow);
             river.userData.flow = flow;
-            river.userData.curve = curve;
         }
 
         function createSea() {
-            // Mar Caribe al norte
-            const seaGeo = new THREE.PlaneGeometry(200, 120, 50, 30);
-            const positions = seaGeo.attributes.position;
-
-            for (let i = 0; i < positions.count; i++) {
-                const x = positions.getX(i);
-                const z = positions.getY(i); // PlaneGeometry usa x,y para plano XZ
-                // Ondas sutiles
-                positions.setZ(i, Math.sin(x * 0.08) * Math.cos(z * 0.1) * 0.5);
-            }
-            seaGeo.rotateX(-Math.PI / 2);
-            seaGeo.computeVertexNormals();
-
-            const seaMat = new THREE.MeshPhysicalMaterial({
-                color: 0x006994,
-                metalness: 0,
-                roughness: 0.15,
-                transmission: 0.4,
-                thickness: 1,
-                clearcoat: 1,
-                clearcoatRoughness: 0.05,
-                transparent: true,
-                opacity: 0.75,
-                side: THREE.DoubleSide
+            const seaGeo = new THREE.PlaneGeometry(200, 77, 100, 55);
+            const seaMat = new THREE.MeshStandardMaterial({
+                color: 0x238eae, roughness: .36, metalness: .08, side: THREE.DoubleSide
             });
-
             sea = new THREE.Mesh(seaGeo, seaMat);
-            sea.position.set(0, 0.5, 55);
+            sea.rotation.x = -Math.PI / 2;
+            sea.position.set(0, .8, 85.5);
             sea.receiveShadow = true;
             scene.add(sea);
+            sea.userData = { basePositions: seaGeo.attributes.position.array.slice(), time: 0 };
+        }
 
-            // Oleaje animado
-            sea.userData = { basePositions: positions.array.slice(), time: 0 };
+        function riverAtZ(z) {
+            const points = river.userData.curvePoints;
+            if (z <= points[0].z) return points[0];
+            if (z >= points[points.length - 1].z) return points[points.length - 1];
+            let lo = 0, hi = points.length - 1;
+            while (hi - lo > 1) {
+                const mid = (lo + hi) >> 1;
+                if (points[mid].z < z) lo = mid; else hi = mid;
+            }
+            const a = points[lo], b = points[hi], t = (z - a.z) / (b.z - a.z);
+            return {
+                x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t,
+                width: a.width + (b.width - a.width) * t,
+                bank: a.bank + (b.bank - a.bank) * t
+            };
+        }
+
+        function shoreZ(x) {
+            const delta = x - 5;
+            return 55 + 1.45 * Math.sin(.135 * delta) + .8 * Math.sin(.32 * delta)
+                - 3.6 * Math.exp(-delta * delta / 75);
+        }
+
+        function sampleTerrainHeight(x, z) {
+            const hills = 2.6 + Math.sin(x * .05) * Math.cos(z * .05) * 2
+                + Math.sin(x * .12 + 1.5) * Math.cos(z * .12) * 1.1;
+            const smooth = THREE.MathUtils.smoothstep, mix = THREE.MathUtils.lerp;
+            const ridge = 10.5 * Math.exp(-(((x + 5) / 15) ** 2 + ((z + 65) / 16) ** 2));
+            const coast = shoreZ(x);
+            const shelf = mix(hills + ridge + mountainHeight(x,z), 2.9, smooth(z, 40, 47));
+            const inland = mix(shelf, -1.3, smooth(z, coast - 3.4, coast + 3.4));
+            if (z < -60 || z > 55) return inland;
+            const p = riverAtZ(z);
+            const d = Math.abs(x - p.x);
+            const edge = mix(p.y - .75, p.y + .42, smooth(d, p.width + .3, p.bank + .45));
+            const valley = mix(edge, inland, smooth(d, p.bank, p.bank + 6));
+            // La ladera cubre el extremo de la malla en el nacimiento.
+            const bed = mix(inland, valley, smooth(z, -60, -57));
+            return mix(bed, Math.min(bed, inland), smooth(z, 48, 55));
+        }
+
+        // Distancia al cuadrado desde punto (px,pz) al segmento entre (x1,z1) y (x2,z2)
+        function distSqToSegment(px, pz, x1, z1, x2, z2) {
+            const dx = x2 - x1;
+            const dz = z2 - z1;
+            const lenSq = dx * dx + dz * dz;
+            if (lenSq === 0) return (px - x1) ** 2 + (pz - z1) ** 2;
+            let t = ((px - x1) * dx + (pz - z1) * dz) / lenSq;
+            t = Math.max(0, Math.min(1, t));
+            const tx = x1 + t * dx;
+            const tz = z1 + t * dz;
+            return (px - tx) ** 2 + (pz - tz) ** 2;
         }
 
         function createTrees() {
@@ -1273,55 +1344,140 @@
                 { trunkColor: 0x4e342e, leavesColor: 0x1b5e20, height: 15, radius: 0.6, leavesRadius: 4, count: 15 }  // Pino montaña
             ];
 
+            // Corredor ribereño: conservar el cauce visible incluso con copas altas.
+            const riverPoints = river.userData.curvePoints;
+            const bankHalfWidth = river.userData.bankHalfWidth;
+            const visualBuffer = 11;
+
             treeTypes.forEach(type => {
-                for (let i = 0; i < type.count; i++) {
+                const canopyRadius = Math.max(type.radius, type.leavesRadius);
+                const clearance = bankHalfWidth + canopyRadius + visualBuffer + type.height * 0.25;
+                const clearanceSq = clearance * clearance;
+                let planted = 0;
+                for (let attempt = 0; planted < type.count && attempt < type.count * 40; attempt++) {
                     const angle = Math.random() * Math.PI * 2;
-                    const distance = 25 + Math.random() * 60;
+                    const distance = 28 + Math.random() * 57;
                     const x = Math.cos(angle) * distance;
                     const z = Math.sin(angle) * distance - 10;
+                    if (z > 45 || sampleTerrainHeight(x,z) > 15) continue;
+                    if (trees.some(t => (t.x-x)**2+(t.z-z)**2 < 36)) continue;
 
-                    // Evitar río
-                    if (Math.abs(x) < 10 && z > -30 && z < 40) continue;
+                    // Prolongar la zona libre hasta los extremos del paisaje.
+                    const endpoint = z < riverPoints[0].z ? riverPoints[0]
+                        : z > riverPoints[riverPoints.length - 1].z ? riverPoints[riverPoints.length - 1] : null;
+                    if (endpoint && Math.abs(x - endpoint.x) < clearance) continue;
 
-                    createTree(x, z, type);
+                    let tooCloseToRiver = false;
+                    for (let p = 0; p < riverPoints.length - 1; p++) {
+                        if (distSqToSegment(x, z,
+                                riverPoints[p].x, riverPoints[p].z,
+                                riverPoints[p + 1].x, riverPoints[p + 1].z) < clearanceSq) {
+                            tooCloseToRiver = true;
+                            break;
+                        }
+                    }
+                    if (tooCloseToRiver) continue;
+
+                    trees.push({x,z,type});
+                    planted++;
                 }
             });
+            buildForest();
         }
 
-        function createTree(x, z, type) {
-            const group = new THREE.Group();
-
-            // Tronco
-            const trunkGeo = new THREE.CylinderGeometry(type.radius * 0.6, type.radius, type.height * 0.6, 6);
-            const trunkMat = new THREE.MeshStandardMaterial({ color: type.trunkColor, roughness: 0.9, flatShading: true });
-            const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-            trunk.position.y = type.height * 0.3;
-            trunk.castShadow = true;
-            trunk.receiveShadow = true;
-            group.add(trunk);
-
-            // Copa (varias capas para volumen)
-            const layers = type.leavesRadius > 3 ? 3 : 2;
-            for (let l = 0; l < layers; l++) {
-                const scale = 1 - l * 0.25;
-                const leavesGeo = new THREE.SphereGeometry(type.leavesRadius * scale, 7, 5);
-                const leavesMat = new THREE.MeshStandardMaterial({
-                    color: type.leavesColor,
-                    roughness: 0.85,
-                    flatShading: true
-                });
-                const leaves = new THREE.Mesh(leavesGeo, leavesMat);
-                leaves.position.y = type.height * 0.55 + l * type.leavesRadius * 0.5;
-                leaves.scale.y = 0.7;
-                leaves.castShadow = true;
-                leaves.receiveShadow = true;
-                group.add(leaves);
+        function buildForest() {
+            const wood=[], crowns=[], needles=[], fronds=[];
+            const V=THREE.Vector3, up=new V(0,1,0);
+            const pose=new THREE.Object3D();
+            function place(batch, pos, scale, color, dir=up, yaw=0) {
+                pose.position.copy(pos);
+                pose.scale.set(...scale);
+                pose.quaternion.setFromUnitVectors(up,dir);
+                pose.rotateY(yaw);
+                pose.updateMatrix();
+                batch.push([pose.matrix.clone(),new THREE.Color(color)]);
             }
+            function stem(from,to,r,c) {
+                const axis=to.clone().sub(from);
+                place(wood,from.clone().lerp(to,.5),[r,axis.length,r],c,axis.normalize());
+            }
+            for(const {x,z,type} of trees) {
+                const y=sampleTerrainHeight(x,z), h=type.height*(.84+Math.random()*.28);
+                const foot=new V(x,y-.5,z), angle=Math.random()*6.28;
+                const point=(a,r,l)=>new V(x+Math.cos(a)*r,y+l,z+Math.sin(a)*r);
+                if(type.height===12) {
+                    const joint=point(angle,.32,h*.44), top=point(angle,1.23,h*.78);
+                    stem(foot,joint,.38,0x866446);
+                    stem(joint,top,.28,0x997856);
+                    for(let j=0;j<14;j++){
+                        const size=3.4+Math.random()*1.2;
+                        place(fronds,top,[size,1.1+j*.14,size],j%3===0?0x609c38:0x39823c,up,angle+j*2.4);
+                    }
+                } else if(type.height===15) {
+                    stem(foot,point(0,0,h*.95),.49,0x654634);
+                    for(let j=0;j<8;j++){
+                        const t=j/8,r=3.8*(1-.79*t);
+                        place(needles,point(0,0,h*(.32+.71*t)),[r,h*.32,r],new THREE.Color(0x155440).lerp(new THREE.Color(0x579750),t),up,angle+j*2.4);
+                    }
+                } else {
+                    stem(foot,point(0,0,h*.66),.55,0x714b30);
+                    const tone=new THREE.Color(0x236339).lerp(new THREE.Color(0x669733),Math.random());
+                    for(let j=0;j<10;j++){
+                        const a=angle+j*2.4, r=j<6?2.35:1.05;
+                        const end=point(a,r,h*(j<6?.68:.92)+Math.random()*.65);
+                        stem(point(0,0,h*.39),end,.18,0x795036);
+                        const size=1.68+Math.random()*.66;
+                        place(crowns,end,[size*1.13,size*.86,size],tone.clone().multiplyScalar(.76+j*.074),up,a);
+                    }
+                }
+            }
+            function batch(geometry,items,double=false) {
+                const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshStandardMaterial({
+                    roughness:.94,vertexColors:!!geometry.attributes.color,side:double?THREE.DoubleSide:THREE.FrontSide
+                }),items.length);
+                items.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)});
+                mesh.castShadow=mesh.receiveShadow=true;
+                mesh.computeBoundingSphere();
+                scene.add(mesh);
+            }
+            batch(new THREE.CylinderGeometry(.58,1,1,12),wood);
+            const crown=new THREE.IcosahedronGeometry(1,4), cp=crown.attributes.position;
+            const greens=[];
 
-            group.position.set(x, 0, z);
-            group.rotation.y = Math.random() * Math.PI;
-            scene.add(group);
-            trees.push(group);
+            for(let i=0;i<cp.count;i++){
+                const x=cp.getX(i),y=cp.getY(i),z=cp.getZ(i);
+                const k=1+.135*Math.sin(x*8+y*4)*Math.cos(z*9)+.07*Math.sin(z*15-y*9);
+                cp.setXYZ(i,x*k,y*k,z*k);
+                const light=(.8+.24*y)*k;
+                greens.push(light,light,.94*light);
+                crown.attributes.normal.setXYZ(i,x+.17*Math.cos(8*x+4*y),y+.12*Math.sin(15*z-9*y),z+.14*Math.sin(z*9));
+            }
+            crown.setAttribute('color',new THREE.Float32BufferAttribute(greens,3));
+            batch(crown,crowns);
+            const pine=new THREE.ConeGeometry(1,1,40,5, false), pp=pine.attributes.position;
+            for(let i=0;i<pp.count;i++){
+                const a=Math.atan2(pp.getZ(i),pp.getX(i)), t=.5-pp.getY(i);
+                const r=(.74+.26*t)*(1+.135*Math.sin(13*a)+.09*Math.cos(7*a+2*t));
+                pp.setXYZ(i,pp.getX(i)*r,pp.getY(i)+.09*t*Math.sin(13*a),pp.getZ(i)*r);
+            }
+            pine.computeVertexNormals();
+            batch(pine,needles);
+            // Hojas arqueadas con nervadura y foliolos separados.
+            const vertices=[],indices=[];
+            for(let j=0;j<18;j++) {
+                const t=j/18,u=(j+1)/18,w=.15*Math.sin(Math.PI*(t+.035))**.64;
+                const arc=v=>v*(2.6-3.15*v);
+                for(const sign of [-1,1]){
+                    const k=vertices.length/3;
+                    vertices.push(t,arc(t),0,u,arc(u),0,u+.074,arc(u)-.14,sign*w,t+.094,arc(t)-.14,sign*w);
+                    indices.push(k,k+1,k+2,k,k+2,k+3);
+                }
+            }
+            const leaf=new THREE.BufferGeometry();
+            leaf.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+            leaf.setIndex(indices);
+            leaf.computeVertexNormals();
+            batch(leaf,fronds,true);
         }
 
         function createSun() {
@@ -1389,6 +1545,22 @@
             sun = sunGroup;
         }
 
+        const vaporMap = (() => {
+            const canvas=document.createElement('canvas');
+            canvas.width=canvas.height=128;
+            const ctx=canvas.getContext('2d');
+            const g=ctx.createRadialGradient(64,64,0,64,64,64);
+            g.addColorStop(0,'rgba(255,255,255,1)');
+            g.addColorStop(.45,'rgba(255,255,255,.94)');
+            g.addColorStop(.73,'rgba(240,248,255,.5)');
+            g.addColorStop(1,'rgba(223,232,245,0)');
+            ctx.fillStyle=g;
+            ctx.fillRect(0,0,128,128);
+            const tex=new THREE.CanvasTexture(canvas);
+            tex.colorSpace=THREE.SRGBColorSpace;
+            return tex;
+        })();
+
         function createClouds() {
             // Nubes iniciales (pocas, se forman durante condensación)
             for (let i = 0; i < 8; i++) {
@@ -1402,33 +1574,20 @@
 
         function createCloud(x, y, z) {
             const cloudGroup = new THREE.Group();
-            const puffCount = 5 + Math.floor(Math.random() * 4);
-
+            // Capas de vapor con bordes difusos y una base mas fria.
+            const puffCount = 9;
             for (let i = 0; i < puffCount; i++) {
-                const puffGeo = new THREE.SphereGeometry(
-                    2 + Math.random() * 2.5,
-                    7,
-                    5
-                );
-                const puffMat = new THREE.MeshStandardMaterial({
-                    color: 0xffffff,
-                    transparent: true,
-                    opacity: 0,
-                    roughness: 0.9,
-                    metalness: 0,
-                    flatShading: true
-                });
-                const puff = new THREE.Mesh(puffGeo, puffMat);
-                puff.position.set(
-                    (Math.random() - 0.5) * 6,
-                    (Math.random() - 0.5) * 2,
-                    (Math.random() - 0.5) * 6
-                );
-                puff.scale.setScalar(0.5 + Math.random() * 0.5);
-                puff.castShadow = true;
+                const a = i * 2.4, radius = i<3 ? 1.8 : 4.2;
+                const puff = new THREE.Sprite(new THREE.SpriteMaterial({
+                    map: vaporMap, transparent:true, depthWrite:false, opacity:0,
+                    color:i < 3 ? 0xffffff : 0xdbe9f6, toneMapped:false
+                }));
+                puff.position.set(Math.cos(a)*radius, i<3 ? 1.7 : -.8, Math.sin(a)*radius*.73);
+                const size=7+Math.random()*4;
+                puff.scale.set(size,size*(i<3?.92:.63),1);
+                puff.userData.height=puff.scale.y;
                 cloudGroup.add(puff);
             }
-
             cloudGroup.position.set(x, y, z);
             cloudGroup.userData = {
                 targetOpacity: 0,
@@ -1486,10 +1645,10 @@
             let x, z, y;
 
             if (source === 'river') {
-                // Río: x entre -8 y 8, z entre -60 y 55
-                x = (Math.random() - 0.5) * 10;
-                z = Math.random() * 115 - 60;
-                y = 2;
+                z = Math.random() * 112 - 57;
+                const p = riverAtZ(z);
+                x = p.x + (Math.random() - .5) * 1.65 * p.width;
+                y = p.y + .15;
             } else {
                 // Mar
                 x = (Math.random() - 0.5) * 150;
@@ -1623,7 +1782,8 @@
         }
 
         function updateSimulation(delta) {
-            const time = clock.getElapsedTime() * speedMultiplier;
+            simulationTime += delta;
+            const time = simulationTime;
 
             // Actualizar fase
             updatePhase(delta);
@@ -1642,6 +1802,7 @@
 
             // Animar nubes
             animateClouds(delta);
+            updateCloudShade(delta);
 
             // Animar lluvia
             animateRain(delta);
@@ -1656,16 +1817,12 @@
         function updatePhase(delta) {
             phaseTimer += delta;
 
-            const currentDuration = phaseDurations[currentPhase] / speedMultiplier;
-
-            if (phaseTimer >= currentDuration) {
-                phaseTimer = 0;
-                currentPhase = (currentPhase + 1) % 4;
+            while (phaseTimer >= phaseDurations[currentPhase]) {
+                phaseTimer -= phaseDurations[currentPhase];
+                currentPhase = (currentPhase + 1) % phaseDurations.length;
                 updatePhaseUI();
             }
-
-            // Interpolar parámetros según fase
-            const progress = phaseTimer / currentDuration;
+            const progress = phaseTimer / phaseDurations[currentPhase];
             updatePhaseParams(progress);
         }
 
@@ -1708,17 +1865,95 @@
                     case 3: params.collectionRate = Math.max(params.collectionRate, blend * 0.5); break;
                 }
             }
+
+            // Mover la barra de progreso de fase según el avance dentro de la fase
+            if (phaseProgressFill) {
+                phaseProgressFill.style.width = `${Math.round(progress * 100)}%`;
+            }
         }
 
         function easeInOut(t) {
             return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
         }
 
+        // Sonidos de interfaz. La pista elegida permanece en el dispositivo.
+        const soundUI = document.getElementById('soundMenu');
+        const cues = document.getElementById('cues'), musicOn = document.getElementById('musicOn');
+        const volume = document.getElementById('mixVolume'), picker = document.getElementById('pickTrack');
+        const trackName = document.getElementById('trackName'), music = new Audio();
+        music.loop = true;
+        let context, bus, trackURL;
+        function syncSound() {
+            music.volume = volume.valueAsNumber / 100;
+            if (bus) bus.gain.value = music.volume;
+            document.getElementById('soundLabel').classList.toggle('enabled', cues.checked || musicOn.checked);
+            if (!musicOn.checked || isPaused || document.hidden) music.pause();
+            else if (music.paused) music.play().catch(e => {
+                if(e.name !== 'AbortError') {
+                    musicOn.checked=false;
+                    trackName.textContent='No se pudo reproducir el archivo. Prueba con MP3 o WAV.';
+                    syncSound();
+                }
+            });
+        }
+        function dropCue(kind) {
+            if (!cues.checked || !context || document.hidden) return;
+            const t=context.currentTime;
+            const hz=[530,740,390,610,970,260][kind];
+            const osc=context.createOscillator(), env=context.createGain();
+            osc.type='sine';
+            osc.frequency.setValueAtTime(hz,t);
+            osc.frequency.exponentialRampToValueAtTime(hz*(kind===5?.68:1.85),t+.095);
+            env.gain.setValueAtTime(0,t);
+            env.gain.linearRampToValueAtTime(.16,t+.009);
+            env.gain.exponentialRampToValueAtTime(.0001,t+.32);
+            osc.connect(env).connect(bus);
+            osc.start(t);
+            osc.stop(t+.33);
+        }
+        cues.onchange=()=>{
+            if(cues.checked){
+                if(!context){
+                    context=new AudioContext();
+                    bus=context.createGain();
+                    bus.connect(context.destination);
+                }
+                context.resume();
+                dropCue(currentPhase);
+            }
+            syncSound();
+        };
+        document.getElementById('chooseTrack').onclick=()=>picker.click();
+        picker.onchange=()=>{
+            const file=picker.files[0];
+            if (!file) return;
+            music.pause();
+            if(trackURL) URL.revokeObjectURL(trackURL);
+            trackURL=URL.createObjectURL(file);
+            music.src=trackURL;
+            trackName.textContent=file.name;
+            musicOn.disabled=false;
+            musicOn.checked=true;
+            syncSound();
+        };
+        musicOn.onchange=syncSound;
+        volume.oninput=syncSound;
+        document.addEventListener('visibilitychange',syncSound);
+        document.addEventListener('pointerdown',e=>{if(!soundUI.contains(e.target)) soundUI.open=false});
+        document.addEventListener('keydown',e=>{if(e.key==='Escape') soundUI.open=false});
+
         function updatePhaseUI() {
+            dropCue(currentPhase);
             const info = phaseInfo[currentPhase];
             phaseIcon.textContent = info.icon;
             phaseTitle.textContent = info.title;
             phaseDescription.textContent = info.description;
+
+            // Barra de progreso de fase (se llena durante la fase)
+            const phaseProgress = document.getElementById('phaseProgress');
+            phaseProgress.classList.add('active');
+            phaseProgressFill.style.width = '0%';
+            phaseProgressFill.style.background = `linear-gradient(90deg, #${info.color.toString(16).padStart(6, '0')}, var(--azul-oscuro))`;
 
             // Actualizar indicadores visuales
             document.querySelectorAll('.phase-dot').forEach((dot, i) => {
@@ -1760,11 +1995,9 @@
                 sunGlow.material.color.setHSL(0.1, 0.9, 0.5);
             }
 
-            // Fog color basado en sol
-            const fogColor = new THREE.Color();
-            if (sunHeight < 0.3) fogColor.setHSL(0.05, 0.4, 0.6);
-            else fogColor.setHSL(0.55, 0.4, 0.85);
-            scene.fog.color.lerp(fogColor, 0.01);
+            // Fog color basado en sol (color reutilizado, sin alloc por frame)
+            _fogColor.setHSL(sunHeight < 0.3 ? 0.05 : 0.55, 0.4, sunHeight < 0.3 ? 0.6 : 0.85);
+            scene.fog.color.lerp(_fogColor, 0.01);
         }
 
         function animateSunParticles(time) {
@@ -1791,44 +2024,52 @@
         function animateSea(time) {
             if (!sea) return;
 
-            sea.userData.time += 0.01 * speedMultiplier;
+            sea.userData.time = time * .6;
             const positions = sea.geometry.attributes.position.array;
             const basePositions = sea.userData.basePositions;
 
             for (let i = 0; i < positions.length; i += 3) {
                 const x = basePositions[i];
                 const z = basePositions[i + 1];
-                positions[i + 2] = basePositions[i + 2] +
-                    Math.sin(x * 0.08 + sea.userData.time) * Math.cos(z * 0.1 + sea.userData.time * 0.7) * 0.5 +
-                    Math.sin(x * 0.04 - sea.userData.time * 0.5) * 0.2;
+                const swell = THREE.MathUtils.smoothstep(sea.position.z - z, 54, 68);
+                positions[i + 2] = basePositions[i + 2] + swell * (
+                    Math.sin(x * 0.08 + sea.userData.time) * Math.cos(z * 0.1 + sea.userData.time * 0.7) * 0.10 +
+                    Math.sin(x * 0.04 - sea.userData.time * 0.5) * 0.06);
             }
             sea.geometry.attributes.position.needsUpdate = true;
-            sea.geometry.computeVertexNormals();
+            // computeVertexNormals se omite por CPU; el oleaje es sutil y no afecta críticamente la iluminación
 
-            // Color del mar según sol
-            const sunHeight = (sun?.position.y || 70) / 100;
-            sea.material.color.setHSL(0.55, 0.6, THREE.MathUtils.lerp(0.25, 0.4, sunHeight));
         }
 
         function animateRiver(time) {
             if (!river) return;
 
-            // Animar partículas de flujo
+            // Vector temporal reutilizable (evita crear objetos en cada frame)
+            const _tempVec = new THREE.Vector3();
+
+            // Animar partículas de flujo (usa puntos de curva cacheados, sin alloc por frame)
             if (river.userData.flow) {
                 const flow = river.userData.flow;
                 const positions = flow.geometry.attributes.position.array;
                 const speeds = flow.geometry.attributes.speed.array;
-                const curve = flow.userData.curve;
+                const curvePoints = flow.userData.curvePoints;
                 const basePositions = flow.userData.basePositions;
                 const count = positions.length / 3;
+                const lastIdx = curvePoints.length - 1;
 
                 for (let i = 0; i < count; i++) {
-                    let t = (basePositions[i * 3] + time * speeds[i] * 50) % 1;
+                    let t = ((basePositions[i * 3 + 2] + 60) / 115 + time * speeds[i] * 1.6) % 1;
                     if (t < 0) t += 1;
-                    const point = curve.getPoint(t);
-                    positions[i * 3] = point.x;
-                    positions[i * 3 + 1] = point.y + 0.15;
-                    positions[i * 3 + 2] = point.z;
+                    const pos = (.03 + .97 * t) * lastIdx;
+                    const idx = Math.floor(pos);
+                    const next = Math.min(idx + 1, lastIdx);
+                    const frac = pos - idx;
+                    const p1 = curvePoints[idx];
+                    const p2 = curvePoints[next];
+                    const lateral = .68 * Math.sin(i * 37.7 + t * 4);
+                    positions[i * 3] = p1.x + (p2.x - p1.x) * frac + lateral * p1.width;
+                    positions[i * 3 + 1] = p1.y + (p2.y - p1.y) * frac + 0.15;
+                    positions[i * 3 + 2] = p1.z + (p2.z - p1.z) * frac;
                 }
                 flow.geometry.attributes.position.needsUpdate = true;
 
@@ -1836,31 +2077,15 @@
                 flow.material.opacity = 0.3 + params.collectionRate * 0.5;
             }
 
-            // Ondas sutiles en el agua del río (mover vértices Y)
-            if (river.geometry.attributes.position) {
-                const positions = river.geometry.attributes.position.array;
-                const curve = river.userData.curve;
-                if (curve) {
-                    const segments = 200;
-                    const points = curve.getPoints(segments);
-                    // Solo animar vértices de agua (índices 2-5 de cada segmento de 8 vértices)
-                    for (let i = 0; i < segments; i++) {
-                        const baseIdx = i * 8 * 3; // 8 vértices * 3 coords
-                        const p = points[i];
-                        const nextP = points[i + 1] || p;
-                        const dir = new THREE.Vector3().subVectors(nextP, p).normalize();
-                        
-                        // Agua izquierda (vértices 2,3) y agua centro/derecha (vértices 4,5)
-                        for (let v = 2; v <= 5; v++) {
-                            const idx = baseIdx + v * 3 + 1; // Y coordinate
-                            const wave = Math.sin(time * 2 + i * 0.3) * 0.03;
-                            positions[idx] = p.y - 0.15 + wave;
-                        }
-                    }
-                    river.geometry.attributes.position.needsUpdate = true;
-                    river.geometry.computeVertexNormals();
-                }
+            const positions = river.geometry.attributes.position.array;
+            const points = river.userData.curvePoints;
+            for (let i = 0; i < points.length; i++) {
+                const wave = Math.sin(time * 2 + i * .3) * .025
+                    * (1 - THREE.MathUtils.smoothstep(points[i].z, 43, 49))
+                    - .12 * THREE.MathUtils.smoothstep(points[i].z, 49, 55);
+                for (const v of [1, 2]) positions[(i * 4 + v) * 3 + 1] = points[i].y + wave;
             }
+            river.geometry.attributes.position.needsUpdate = true;
         }
 
         function animateVapor(delta) {
@@ -1935,13 +2160,13 @@
 
                 // Opacidad según condensación
                 data.targetOpacity = params.condensationRate;
-                data.currentOpacity += (data.targetOpacity - data.currentOpacity) * delta * 3;
+                data.currentOpacity += (data.targetOpacity - data.currentOpacity) * (1 - Math.exp(-3 * delta));
 
                 // Aplicar a puffs
                 cloud.children.forEach((puff, i) => {
-                    puff.material.opacity = data.currentOpacity * (0.7 + i * 0.05);
+                    puff.material.opacity = Math.min(1, data.currentOpacity) * (i < 3 ? .82 : .53);
                     // Pequeña animación de "respiración"
-                    puff.scale.y = 1 + Math.sin(clock.getElapsedTime() * 0.5 + i) * 0.03;
+                    puff.scale.y = puff.userData.height * (1 + Math.sin(simulationTime * .5 + i) * .03);
                 });
 
                 // Crear nuevas nubes durante condensación si faltan
@@ -2066,9 +2291,8 @@
             // Speed slider
             speedSlider.addEventListener('input', (e) => {
                 const val = parseInt(e.target.value);
-                speedMultiplier = val === 0 ? 0 : Math.pow(2, val - 1);
-                const labels = ['Pausado', '1x', '2x', '4x'];
-                speedValue.textContent = labels[val];
+                if (val > 0) speedMultiplier = 2 ** (val - 1);
+                setPaused(val === 0);
             });
 
             // Pause button
@@ -2087,33 +2311,32 @@
             renderer.domElement.addEventListener('touchstart', () => {}, { passive: true });
         }
 
-        function togglePause() {
-            isPaused = !isPaused;
-            pauseIcon.textContent = isPaused ? '▶️' : '⏸️';
-            pauseBtn.textContent = isPaused ? ' ▶️ Continuar' : ' ⏸️ Pausar';
-            pauseBtn.classList.toggle('btn-warning', isPaused);
-            pauseBtn.classList.toggle('btn-primary', !isPaused);
+        function setPaused(paused) {
+            isPaused = paused;
+            syncSound();
+            const label = paused ? 'Continuar' : 'Pausar';
+            pauseBtn.textContent = (paused ? '\u25b6 ' : '\u23f8 ') + label;
+            pauseBtn.setAttribute('aria-label', label);
+            pauseBtn.classList.toggle('btn-warning', paused);
+            pauseBtn.classList.toggle('btn-primary', !paused);
+            speedSlider.value = paused ? 0 : Math.log2(speedMultiplier) + 1;
+            speedValue.textContent = paused ? 'Pausado' : speedMultiplier + 'x';
+            if (paused) clock.stop();
+            else clock.start();
+        }
 
-            if (!isPaused) {
-                clock.start();
-            } else {
-                clock.stop();
-            }
+        function togglePause() {
+            setPaused(!isPaused);
         }
 
         function restartSimulation() {
             // Reset estado
             currentPhase = 0;
             phaseTimer = 0;
-            isPaused = false;
             speedMultiplier = 1;
-            speedSlider.value = 1;
-            speedValue.textContent = '1x';
-            pauseIcon.textContent = '⏸️';
-            pauseBtn.innerHTML = ' ⏸️ Pausar';
-            pauseBtn.classList.remove('btn-warning');
-            pauseBtn.classList.add('btn-primary');
-            clock.start();
+            simulationTime = 0;
+            if (trackURL) music.currentTime=0;
+            setPaused(false);
 
             // Reset parámetros
             params.evaporationRate = 0;
@@ -2157,6 +2380,11 @@
                 }
             }
 
+            // Reset barra de progreso de fase
+            if (phaseProgressFill) {
+                phaseProgressFill.style.width = '0%';
+            }
+
             updatePhaseUI();
         }
 
@@ -2184,6 +2412,16 @@
             quizModal.addEventListener('click', (e) => {
                 if (e.target === quizModal) closeQuiz();
             });
+
+            // Close with explicit X button
+            document.getElementById('quizCloseBtn').addEventListener('click', closeQuiz);
+
+            // Close with Escape key
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && quizModal.classList.contains('active')) {
+                    closeQuiz();
+                }
+            });
         }
 
         function openQuiz() {
@@ -2191,10 +2429,15 @@
             currentQuestion = 0;
             showQuestion(0);
             updateProgress();
+            // Mover foco al modal para navegación por teclado
+            const firstBtn = quizModal.querySelector('.option-btn, .quiz-close, button');
+            if (firstBtn) firstBtn.focus();
         }
 
         function closeQuiz() {
             quizModal.classList.remove('active');
+            // Devolver foco al botón que abrió el quiz
+            quizBtn.focus();
         }
 
         function showQuestion(index) {
@@ -2272,17 +2515,20 @@
         }
 
         function checkAnswer(qIndex, showFeedback) {
-            const correctAnswers = ['b', 'a', 'b'];
             const userAnswer = userAnswers[qIndex];
-            const isCorrect = userAnswer === correctAnswers[qIndex];
-
             const questionEl = document.querySelector(`.question[data-q="${qIndex + 1}"]`);
             const feedbackEl = document.getElementById(`feedback${qIndex + 1}`);
             const buttons = questionEl.querySelectorAll('.option-btn');
 
+            // Respuesta correcta definida por data-correct en el HTML (no hardcodeado)
+            const correctBtn = questionEl.querySelector('.option-btn[data-correct="true"]');
+            const correctAnswer = correctBtn ? correctBtn.dataset.answer : null;
+            const isCorrect = userAnswer === correctAnswer;
+            dropCue(isCorrect ? 4 : 5);
+
             buttons.forEach(btn => {
                 btn.disabled = true;
-                if (btn.dataset.answer === correctAnswers[qIndex]) {
+                if (btn.dataset.correct === 'true') {
                     btn.classList.add('correct');
                 } else if (btn.dataset.answer === userAnswer && !isCorrect) {
                     btn.classList.add('incorrect');
@@ -2338,8 +2584,8 @@
             if (score === 3) {
                 launchCelebration();
             }
-
-            closeQuiz();
+            // El modal permanece abierto para que el alumno lea su resultado.
+            // Se cierra con el botón ✕, el overlay o "Intentar de nuevo".
         }
 
         function retryQuiz() {
