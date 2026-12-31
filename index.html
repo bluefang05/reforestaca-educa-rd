@@ -1399,7 +1399,9 @@
             }
             function stem(from,to,r,c) {
                 const axis=to.clone().sub(from);
-                place(wood,from.clone().lerp(to,.5),[r,axis.length,r],c,axis.normalize());
+                const length=axis.length();
+                if (!Number.isFinite(length) || length < 1e-5) return;
+                place(wood,from.clone().lerp(to,.5),[r,length,r],c,axis.normalize());
             }
             for(const {x,z,type} of trees) {
                 const y=sampleTerrainHeight(x,z), h=type.height*(.84+Math.random()*.28);
